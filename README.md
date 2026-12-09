@@ -87,6 +87,8 @@ Para conectar Google Calendar:
 4. Copiá el identificador público del cliente en `VITE_GOOGLE_CALENDAR_CLIENT_ID` y reiniciá Vite. Para actualizar la app publicada cuando corresponda, cargá la variable en el entorno de Vercel, aplicá las reglas de Firestore en el proyecto correspondiente y volvé a compilar y desplegar. El flujo usa una ventana emergente y solo requiere el identificador público.
 5. Guardá un pendiente con fecha, pulsá **Agregar a Google Calendar** y elegí tu cuenta. Revisá que el evento aparezca en el calendario principal, con título y materia, como evento de todo el día. Pulsá de nuevo usando la misma cuenta para comprobar el aviso de que ya existe. Cancelá la autorización para comprobar el mensaje de error.
 
+**Para la demo del final:** abrí primero la URL de producción con el mismo navegador que vas a usar para exponer. Usá un pendiente de prueba sin invitados. La conexión a Calendar se autoriza por separado del inicio de sesión en Equilibrio. Si Google muestra que el permiso de Calendar todavía no está verificado, distinguí ese aviso de un error de la app: la revisión de Google es un paso aparte de que el sitio esté desplegado en Vercel.
+
 Documentación de Google para [configurar OAuth](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid) y [crear eventos](https://developers.google.com/workspace/calendar/api/guides/create-events).
 
 ## Organización del código
