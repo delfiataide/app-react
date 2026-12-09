@@ -52,6 +52,39 @@ service cloud.firestore {
                             && objetivoValido();
     }
 
+    match /usuarios/{uid}/materias/{id} {
+      allow read: if sesionIniciada() && request.auth.uid == uid;
+      allow create: if sesionIniciada() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nombre'])
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 80;
+    }
+
+    match /usuarios/{uid}/pendientes/{id} {
+      function esUsuario() {
+        return sesionIniciada() && request.auth.uid == uid;
+      }
+
+      function pendienteValido() {
+        let datos = request.resource.data;
+        return datos.titulo is string
+          && datos.titulo.size() > 0 && datos.titulo.size() <= 120
+          && datos.tipo in ['tp', 'examen']
+          && datos.fecha is string
+          && datos.fecha.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
+          && datos.materiaId is string
+          && exists(/databases/$(database)/documents/usuarios/$(uid)/materias/$(datos.materiaId));
+      }
+
+      allow read, delete: if esUsuario();
+      allow create: if esUsuario() && pendienteValido()
+        && request.resource.data.keys().hasOnly(['titulo', 'tipo', 'fecha', 'materiaId']);
+      allow update: if esUsuario() && pendienteValido()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['titulo', 'tipo', 'fecha', 'materiaId']);
+    }
+
     match /clases/{id} {
       function claseValida() {
         let datos = request.resource.data;
@@ -60,10 +93,14 @@ service cloud.firestore {
             'uid', 'materia', 'dia', 'inicio', 'fin', 'lugar'
           ])
           && datos.keys().hasOnly([
-            'uid', 'materia', 'dia', 'inicio', 'fin', 'lugar'
+            'uid', 'materiaId', 'materia', 'dia', 'inicio', 'fin', 'lugar'
           ])
           && datos.uid == request.auth.uid
           && datos.materia is string
+          // Permite que la versión anterior siga funcionando durante el despliegue.
+          && (!('materiaId' in datos) || (datos.materiaId is string
+            && datos.materiaId.matches('^[0-9a-f]{2,640}$')
+            && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)/materias/$(datos.materiaId)).data.nombre == datos.materia))
           && datos.materia.size() > 0
           && datos.materia.size() <= 80
           && datos.dia is int
@@ -84,7 +121,8 @@ service cloud.firestore {
                     && claseValida();
 
       allow update: if esPropietario()
-                    && claseValida();
+                    && claseValida()
+                    && (!('materiaId' in resource.data) || 'materiaId' in request.resource.data);
     }
   }
 }

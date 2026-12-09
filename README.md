@@ -63,6 +63,8 @@ La conexión se inicializa en `src/firebase.js`, que exporta `auth` y `db`. Las 
 | `actividades` | Usuario (`uid`), título, categoría, fecha, hora, duración, estado de cumplimiento y fecha de creación. |
 | `habitos` | Usuario (`uid`), título, meta, días programados, fechas de cumplimiento y fecha de creación. |
 | `clases` | Usuario (`uid`), materia, día de la semana, horario de inicio y fin, y lugar. |
+| `usuarios/{uid}/materias` | Nombre de cada materia. El identificador se obtiene del nombre normalizado. |
+| `usuarios/{uid}/pendientes` | Título, tipo (TP o examen), fecha opcional e identificador de la materia. |
 | `objetivos` | Categoría y minutos del objetivo semanal. El identificador del documento es el `uid` del usuario. |
 
 Las consultas de actividades, hábitos y clases filtran por `uid`. Las reglas restringen el acceso a los datos de cada usuario y validan los campos de clases y objetivos. Publicar el archivo en GitHub no actualiza las reglas de la base: hay que publicarlas en Firebase Console.
@@ -70,6 +72,22 @@ Las consultas de actividades, hábitos y clases filtran por `uid`. Las reglas re
 Las preferencias de tema, sección y modo estudiante se guardan en `localStorage`. Los registros se guardan en Firestore y se consultan con suscripciones `onSnapshot`.
 
 `.env` está excluido de Git. `.env.example` incluye los nombres de las variables sin valores. Las variables `VITE_` se incorporan al código del navegador: no deben contener claves privadas ni credenciales de cuentas de servicio. El acceso a los datos se controla con Authentication y las reglas de Firestore.
+
+## Probar materias, pendientes y Google Calendar
+
+Las clases semanales, TP y exámenes reutilizan el mismo catálogo. El horario carga el identificador de la materia y conserva su nombre para la vista Próxima clase. Las clases anteriores se siguen mostrando sin migración masiva. Al editarlas, se preselecciona la materia si el nombre coincide; si no, primero creá o elegí la materia que corresponda.
+
+Para probar la persistencia, usá un proyecto Firebase de prueba con las reglas de este repositorio y las cuatro variables de Firebase en tu `.env`. Iniciá sesión, activá el modo estudiante y entrá en **Clases**. Creá **Audio Digital** e intentá volver a guardarla como **audio digital** con espacios extras. Cargá un TP y un examen, elegí la materia y recargá la página para verificar los registros. Usá **Editar** para cambiar la materia de un pendiente. Si el registro trae el campo anterior `materia` como texto, se muestra ese nombre hasta que lo vincules guardando una materia del desplegable.
+
+Para conectar Google Calendar:
+
+1. En Google Cloud, habilitá **Google Calendar API** en el proyecto de OAuth.
+2. En **Google Auth Platform**, configurá la pantalla de consentimiento. En **Acceso a los datos**, agregá el alcance `https://www.googleapis.com/auth/calendar.events.owned`. Si la audiencia es externa y está en modo de prueba, agregá las cuentas que van a probar la app como usuarios de prueba.
+3. Creá un cliente OAuth de tipo **Aplicación web**. Agregá a **Orígenes autorizados de JavaScript** `http://localhost` y el origen exacto de Vite, por ejemplo `http://localhost:5173`. Para probar en Vercel, agregá también `https://app-react-teal.vercel.app` o el origen del despliegue que uses.
+4. Copiá el identificador público del cliente en `VITE_GOOGLE_CALENDAR_CLIENT_ID` y reiniciá Vite. Para actualizar la app publicada cuando corresponda, cargá la variable en el entorno de Vercel, aplicá las reglas de Firestore en el proyecto correspondiente y volvé a compilar y desplegar. El flujo usa una ventana emergente y solo requiere el identificador público.
+5. Guardá un pendiente con fecha, pulsá **Agregar a Google Calendar** y elegí tu cuenta. Revisá que el evento aparezca en el calendario principal, con título y materia, como evento de todo el día. Pulsá de nuevo usando la misma cuenta para comprobar el aviso de que ya existe. Cancelá la autorización para comprobar el mensaje de error.
+
+Documentación de Google para [configurar OAuth](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid) y [crear eventos](https://developers.google.com/workspace/calendar/api/guides/create-events).
 
 ## Organización del código
 

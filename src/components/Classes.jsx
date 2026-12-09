@@ -10,6 +10,8 @@ import {
   where,
 } from 'firebase/firestore'
 import { db } from '../firebase'
+import { coleccionAcademica, materiaVinculada } from '../materias'
+import Pendientes from './Pendientes'
 
 const DIAS = [
   'Lunes', 'Martes', 'Miércoles', 'Jueves',
@@ -17,7 +19,7 @@ const DIAS = [
 ]
 
 const FORMULARIO_VACIO = {
-  materia: '',
+  materiaId: '',
   dia: '0',
   inicio: '09:00',
   fin: '11:00',
@@ -26,6 +28,10 @@ const FORMULARIO_VACIO = {
 
 export default function Classes({ uid }) {
   const [clases, setClases] = useState([])
+  const [catalogo, setCatalogo] = useState(null)
+  const materias = catalogo?.uid === uid ? catalogo?.materias ?? [] : []
+  const materiasListas = !!catalogo && catalogo.uid === uid && !catalogo.error
+  const errorMaterias = catalogo?.uid === uid && catalogo?.error
   const [formulario, setFormulario] = useState({ ...FORMULARIO_VACIO })
   const [editando, setEditando] = useState(null)
   const [cargando, setCargando] = useState(true)
@@ -65,6 +71,14 @@ export default function Classes({ uid }) {
     )
   }, [uid])
 
+  useEffect(() => {
+    if (!uid) return
+    return onSnapshot(coleccionAcademica(uid, 'materias'), (resultado) => {
+      const lista = resultado.docs.map((registro) => ({ ...registro.data(), id: registro.id }))
+      setCatalogo({ uid, materias: lista.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')) })
+    }, () => setCatalogo({ uid, materias: [], error: true }))
+  }, [uid])
+
   function cambiarCampo(evento) {
     const { name, value } = evento.target
     setFormulario((actual) => ({ ...actual, [name]: value }))
@@ -86,7 +100,7 @@ export default function Classes({ uid }) {
 
     setEditando(clase.id)
     setFormulario({
-      materia: clase.materia,
+      materiaId: materiaVinculada(materias, clase)?.id ?? '',
       dia: String(clase.dia),
       inicio: clase.inicio,
       fin: clase.fin,
@@ -103,11 +117,12 @@ export default function Classes({ uid }) {
     setError('')
     setMensaje('')
 
-    const { materia, dia, inicio, fin, lugar } = formulario
+    const { materiaId, dia, inicio, fin, lugar } = formulario
+    const materia = materias.find(({ id }) => id === materiaId)
     const horaValida = /^([01]\d|2[0-3]):[0-5]\d$/
 
-    if (!materia.trim()) {
-      setError('Escribí el nombre de la materia.')
+    if (!materia) {
+      setError('Elegí una materia del listado.')
       return
     }
 
@@ -122,7 +137,8 @@ export default function Classes({ uid }) {
 
     const datos = {
       uid,
-      materia: materia.trim(),
+      materiaId: materia.id,
+      materia: materia.nombre,
       dia: Number(dia),
       inicio,
       fin,
@@ -172,24 +188,31 @@ export default function Classes({ uid }) {
   // Definimos el formulario antes del return principal.
   const formularioClase = (
     <form onSubmit={guardar}>
+      {!materiasListas && (
+        <p className={errorMaterias ? 'msg err' : 'nota'} role={errorMaterias ? 'alert' : 'status'}>
+          {errorMaterias ? 'No se pudieron cargar las materias. Revisá la conexión y las reglas.' : 'Cargando materias.'}
+        </p>
+      )}
+      {materiasListas && materias.length === 0 && (
+        <p className="nota">Creá una materia en la sección de arriba para cargar una clase.</p>
+      )}
+      {editando && !formulario.materiaId && materiasListas && (
+        <p className="nota">Esta clase sigue guardada. Para actualizarla, elegí su materia en el listado.</p>
+      )}
       {error && (
         <p className="msg err ancho" role="alert">{error}</p>
       )}
 
       <fieldset
         className="clases-formulario ancho"
-        disabled={!uid || ocupado || cargando}
+        disabled={!uid || ocupado || cargando || !materiasListas || !materias.length}
       >
         <label className="ancho">
           Materia
-          <input
-            name="materia"
-            value={formulario.materia}
-            onChange={cambiarCampo}
-            required
-            maxLength={80}
-            placeholder="Ej: Desarrollo Frontend II"
-          />
+          <select name="materiaId" value={formulario.materiaId} onChange={cambiarCampo} required>
+            <option value="">Elegí una materia</option>
+            {materias.map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
+          </select>
         </label>
 
         <label>
@@ -260,6 +283,7 @@ export default function Classes({ uid }) {
   return (
     <section className="clases-pagina">
       <p className="msg ok" role="status">{mensaje}</p>
+      <Pendientes uid={uid} />
 
       {!editando && (
         <section className="card">
