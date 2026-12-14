@@ -26,6 +26,8 @@ import NextClass from './components/NextClass'
 
 import './avisos.css'
 
+import { GoogleAgenda, GoogleDia, GooglePanel } from './components/GoogleAgenda'
+
 function fechaISO(fecha) {
   const mes = String(fecha.getMonth() + 1).padStart(2, '0')
   const dia = String(fecha.getDate()).padStart(2, '0')
@@ -366,6 +368,7 @@ export default function App() {
         </div>
       </aside>
 
+      <GoogleAgenda key={uid} inicio={seccion === 'Semana' ? fechasSemanaVisible[0] : hoy} visible={['Hoy','Semana'].includes(seccion)}>
       <main>
         <header className="cuenta-cabecera">
           <div>
@@ -389,6 +392,7 @@ export default function App() {
             {saliendo ? 'Cerrando…' : 'Cerrar sesión'}
           </button>
         </header>
+        <GooglePanel />
 
         {error && (
           <div className="aviso" role="alert">
@@ -401,6 +405,7 @@ export default function App() {
             <section className="card">
               <h2>Tu día</h2>
 
+              <GoogleDia fecha={hoy} />
               <ActivityList
                 actividades={actividades}
                 cargando={cargando}
@@ -477,6 +482,7 @@ export default function App() {
                   {fecha === hoy ? ' · Hoy' : ''}
                 </h2>
 
+                <GoogleDia fecha={fecha} />
                 <ActivityList
                   actividades={todas.filter(
                     (actividad) => actividad.fecha === fecha
@@ -518,6 +524,7 @@ export default function App() {
           />
         )}
       </main>
+      </GoogleAgenda>
     </div>
   )
 }

@@ -1,0 +1,17 @@
+.agenda-google + .vacio { display: none; }
+.conexion-google button {
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 10px 16px;
+  font: inherit;
+  cursor: pointer;
+}
+.conexion-google button:last-child {
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+.conexion-google button:disabled { opacity: .65; cursor: wait; }
+.conexion-google button:hover { filter: brightness(.95); }
